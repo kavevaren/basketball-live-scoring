@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+runs/
+model/yolo11n.pt
+*.mp4
+*.webm
