@@ -1,110 +1,110 @@
-# Basketball YOLO: deteksi bola dan ring
+# Basketball Live Scoring
 
-Model YOLO11n yang di-fine-tune untuk mendeteksi **bola basket** dan **ring**. Repo ini berisi bobot model, hasil training, dan website demo yang menghitung skor otomatis ketika bola masuk ring.
+A fine-tuned YOLO11n model that detects the **basketball** and the **rim**, plus a demo website that scores automatically whenever the ball goes through the hoop.
 
 | Class | ID |
 | --- | --- |
 | `basketball` | 0 |
 | `rim` | 1 |
 
-## Isi folder
+## Contents
 
 ```
-model/basketball.pt   bobot model (5,5 MB)
-results/              grafik dan angka hasil training
-demo/                 website demo (FastAPI + halaman HTML)
-run-demo.bat          jalankan demo di Windows
+model/basketball.pt   model weights (5.5 MB)
+results/              training charts and metrics
+demo/                 demo website (FastAPI + HTML page)
+run-demo.bat          start the demo on Windows
 ```
 
-## Hasil
+## Results
 
-Diukur pada data validasi (60 gambar, 100 objek) dengan bobot terbaik:
+Measured on the validation set (60 images, 100 objects) with the best weights:
 
 | Class | Precision | Recall | mAP50 | mAP50-95 |
 | --- | --- | --- | --- | --- |
-| Semua | 0,941 | 0,736 | 0,806 | 0,593 |
-| basketball | 0,901 | 0,657 | 0,692 | 0,558 |
-| rim | 0,981 | 0,815 | 0,920 | 0,628 |
+| All | 0.941 | 0.736 | 0.806 | 0.593 |
+| basketball | 0.901 | 0.657 | 0.692 | 0.558 |
+| rim | 0.981 | 0.815 | 0.920 | 0.628 |
 
-Ring dikenali dengan baik. Bola lebih sulit: sekitar sepertiga bola di data validasi tidak terdeteksi.
+The rim is detected reliably. The ball is harder: about a third of the balls in the validation set are missed.
 
-![Grafik training](results/results.png)
+![Training curves](results/results.png)
 
-![Kurva precision-recall](results/BoxPR_curve.png)
+![Precision-recall curve](results/BoxPR_curve.png)
 
 ![Confusion matrix](results/confusion_matrix_normalized.png)
 
-Grafik lain (F1, precision, recall, confusion matrix) dan angka per epoch ada di folder [`results/`](results).
+The other charts (F1, precision, recall, confusion matrix) and per-epoch metrics are in the [`results/`](results) folder.
 
-### Pengaturan training
+### Training setup
 
 | | |
 | --- | --- |
-| Model awal | `yolo11n.pt` (Ultralytics, pretrained COCO) |
-| Data | 240 gambar train, 60 gambar validasi |
-| Epoch | 100 |
-| Ukuran gambar | 640 |
+| Base model | `yolo11n.pt` (Ultralytics, COCO pretrained) |
+| Data | 240 training images, 60 validation images |
+| Epochs | 100 |
+| Image size | 640 |
 | Batch | 4 |
 | GPU | NVIDIA RTX 3050 Ti Laptop (4 GB) |
-| Lama training | sekitar 15 menit |
+| Training time | about 15 minutes |
 
-Semua argumen training ada di [`results/args.yaml`](results/args.yaml). Dataset tidak disertakan di repo ini.
+All training arguments are in [`results/args.yaml`](results/args.yaml). The dataset is not included in this repository.
 
-## Memakai model
+## Using the model
 
 ```python
 from ultralytics import YOLO
 
 model = YOLO("model/basketball.pt")
-results = model.predict("gambar.jpg", conf=0.25)
+results = model.predict("image.jpg", conf=0.25)
 results[0].show()
 ```
 
-## Menjalankan demo
+## Running the demo
 
-1. Pasang PyTorch sesuai GPU atau CPU kamu dari [pytorch.org](https://pytorch.org/get-started/locally/).
-2. Pasang paket lain:
+1. Install PyTorch for your GPU or CPU from [pytorch.org](https://pytorch.org/get-started/locally/).
+2. Install the other packages:
 
    ```bash
    pip install -r requirements.txt
    ```
 
-3. Jalankan server dari folder utama repo:
+3. Start the server from the repository root:
 
    ```bash
    python -m uvicorn demo.server:app --port 8002
    ```
 
-   Di Windows bisa juga klik dua kali `run-demo.bat`.
+   On Windows you can also double-click `run-demo.bat`.
 
-4. Buka http://localhost:8002.
+4. Open http://localhost:8002.
 
-Cara pakai halaman demo:
+Using the demo page (the page itself is in Indonesian):
 
-1. Pilih video basket atau nyalakan webcam.
-2. Klik **Deteksi ring otomatis**. Kalau ring tidak ketemu, pakai **Tandai ring manual** lalu klik dua ujung bibir ring.
-3. Klik **Mulai hitung**. Setiap bola yang masuk dari atas ring menambah skor.
+1. Choose a basketball video (**Video**) or turn on the webcam (**Pakai webcam**).
+2. Click **Deteksi ring otomatis** (auto-detect rim). If the rim is not found, click **Tandai ring manual** (mark rim manually) and click both ends of the rim.
+3. Click **Mulai hitung** (start counting). Every ball that drops through the rim from above adds to the score.
 
-Video diproses di komputermu sendiri. Tidak ada data yang dikirim atau disimpan ke mana pun.
+Videos are processed on your own computer. Nothing is uploaded or stored.
 
-### Opsional: tim dari warna baju
+### Optional: team from shirt color
 
-Demo bisa menebak tim pencetak dari warna baju pemain. Fitur ini butuh model deteksi orang. Unduh `yolo11n.pt` dari [Ultralytics](https://docs.ultralytics.com/models/yolo11/) dan taruh di `model/yolo11n.pt`. Tanpa file itu, poin diberikan sesuai pengaturan ring di halaman.
+The demo can guess the scoring team from the shooter's shirt color. This needs a person detection model. Download `yolo11n.pt` from [Ultralytics](https://docs.ultralytics.com/models/yolo11/) and place it at `model/yolo11n.pt`. Without it, points go to the team set for each rim on the page.
 
-### Pengaturan lewat environment variable
+### Environment variables
 
-| Variable | Fungsi | Bawaan |
+| Variable | Purpose | Default |
 | --- | --- | --- |
-| `MODEL` | Path model bola dan ring | `model/basketball.pt` |
-| `PERSON_MODEL` | Path model orang | `model/yolo11n.pt` |
-| `DEVICE` | Isi `cpu` untuk memaksa CPU | GPU bila ada |
+| `MODEL` | Path to the ball and rim model | `model/basketball.pt` |
+| `PERSON_MODEL` | Path to the person model | `model/yolo11n.pt` |
+| `DEVICE` | Set to `cpu` to force the CPU | GPU when available |
 
-## Keterbatasan
+## Limitations
 
-- Data training kecil (240 gambar), jadi akurasi bisa turun di lapangan, sudut kamera, atau pencahayaan yang berbeda.
-- Model tidak membedakan tembakan 2 dan 3 poin. Nilai poin dipilih di halaman demo.
-- Hitungan skor bisa terlewat kalau bola tertutup pemain tepat saat masuk ring, atau kamera merekam dari samping. Posisi kamera terbaik ada di belakang atau depan ring.
+- The training set is small (240 images), so accuracy may drop on other courts, camera angles, or lighting.
+- The model does not tell 2-point shots from 3-point shots. The point value is chosen on the demo page.
+- A made shot can be missed if a player blocks the ball as it goes through the rim, or if the camera films from the side. The best camera position is behind or in front of the rim.
 
-## Lisensi
+## License
 
-Model ini hasil fine-tune dari YOLO11 milik [Ultralytics](https://github.com/ultralytics/ultralytics), yang berlisensi AGPL-3.0. Karena itu bobot model dan kode di repo ini juga dirilis dengan lisensi [AGPL-3.0](LICENSE). Untuk pemakaian komersial tertutup, lihat [lisensi Enterprise Ultralytics](https://www.ultralytics.com/license).
+This model is fine-tuned from YOLO11 by [Ultralytics](https://github.com/ultralytics/ultralytics), which is licensed under AGPL-3.0. The model weights and code in this repository are therefore released under the [AGPL-3.0](LICENSE) license as well. For closed-source commercial use, see the [Ultralytics Enterprise License](https://www.ultralytics.com/license).
